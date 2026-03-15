@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>G2A Steam INR Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0e0f0d;--bg2:#161714;--bg3:#1e201b;--bg4:#252720;
+    --line:rgba(255,255,255,0.07);--line2:rgba(255,255,255,0.13);
+    --text:#e8ead4;--text2:#8a8c78;--text3:#555749;
+    --green:#a8d060;--green-dim:#5a7a28;--green-bg:rgba(168,208,96,0.08);
+    --amber:#e8a830;--red:#e05050;--blue:#60a8d0;
+    --mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif;--r:6px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;padding:2.5rem 1.5rem 4rem}
+  .wrap{max-width:920px;margin:0 auto}
+
+  /* Header */
+  .header{margin-bottom:2rem}
+  .eyebrow{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-bottom:10px}
+  .g2a-chip{background:#00b012;color:#fff;font-size:10px;font-weight:600;font-family:var(--mono);padding:2px 6px;border-radius:3px;letter-spacing:.05em}
+  .title{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em;margin-bottom:4px}
+  .title span{color:var(--green)}
+  .subtitle{font-size:13px;color:var(--text2);font-weight:300}
+
+  /* Source banner */
+  .source-banner{
+    font-family:var(--mono);font-size:11px;
+    padding:8px 14px;border-radius:var(--r);margin-bottom:1.25rem;
+    display:flex;align-items:center;gap:8px;
+  }
+  .source-banner.live{background:rgba(168,208,96,0.07);border:1px solid var(--green-dim);color:var(--green)}
+  .source-banner.fallback{background:rgba(232,168,48,0.07);border:1px solid rgba(232,168,48,0.3);color:var(--amber)}
+  .source-banner.loading{background:var(--bg3);border:1px solid var(--line2);color:var(--text3)}
+  .src-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+
+  /* Rate strip */
+  .rate-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:1.5rem}
+  .chip{font-family:var(--mono);font-size:11px;background:var(--bg3);border:1px solid var(--line2);padding:4px 10px;border-radius:var(--r);color:var(--text2);white-space:nowrap}
+  .chip b{color:var(--text);font-weight:500}
+  .chip.live{border-color:var(--green-dim)}
+  .chip.live b{color:var(--green)}
+  .icon-btn{font-family:var(--mono);font-size:11px;background:var(--bg3);border:1px solid var(--line2);color:var(--text2);padding:4px 12px;border-radius:var(--r);cursor:pointer;display:flex;align-items:center;gap:6px;transition:border-color .15s,color .15s}
+  .icon-btn:hover{border-color:var(--green-dim);color:var(--green)}
+  .icon-btn.ml{margin-left:auto}
+  .spin{display:inline-block}
+  .spin.go{animation:rot .7s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+
+  /* Mode bar */
+  .mode-bar{display:flex;align-items:center;gap:8px;margin-bottom:1.25rem;flex-wrap:wrap}
+  .mode-label{font-family:var(--mono);font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+  .toggle-group{display:flex;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden}
+  .toggle-btn{font-family:var(--mono);font-size:11px;padding:5px 14px;background:transparent;color:var(--text2);border:none;cursor:pointer;transition:background .15s,color .15s}
+  .toggle-btn+.toggle-btn{border-left:1px solid var(--line2)}
+  .toggle-btn.active{background:var(--bg3);color:var(--text)}
+  .toggle-btn:hover:not(.active){background:var(--bg4)}
+  .reset-btn{font-family:var(--mono);font-size:11px;background:transparent;border:1px solid var(--line2);color:var(--text3);padding:5px 12px;border-radius:var(--r);cursor:pointer;transition:border-color .15s,color .15s}
+  .reset-btn:hover{border-color:var(--amber);color:var(--amber)}
+  .calc-btn{font-family:var(--mono);font-size:12px;font-weight:600;background:var(--green-dim);border:1px solid var(--green);color:var(--green);padding:5px 18px;border-radius:var(--r);cursor:pointer;display:flex;align-items:center;gap:7px;transition:background .15s,color .15s;letter-spacing:.04em}
+  .calc-btn:hover{background:rgba(168,208,96,0.2)}
+  .calc-btn:disabled{opacity:.3;cursor:not-allowed}
+  .dirty-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);display:none;flex-shrink:0}
+  .dirty-dot.show{display:block}
+  .dirty-label{font-family:var(--mono);font-size:11px;color:var(--amber);display:none}
+  .dirty-label.show{display:block}
+  .mode-hint{font-family:var(--mono);font-size:11px;color:var(--text3);padding:5px 12px;background:var(--bg3);border:1px solid var(--line);border-radius:var(--r)}
+  .mode-hint.edit{border-color:var(--blue);color:var(--blue);opacity:.8}
+
+  /* Cards */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:1.5rem}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+  .card-label{font-size:11px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;font-family:var(--mono);margin-bottom:6px}
+  .card-val{font-family:var(--mono);font-size:22px;font-weight:600}
+  .card-val.green{color:var(--green)}
+  .card-val.amber{color:var(--amber)}
+
+  /* Table */
+  .tbl-wrap{border:1px solid var(--line2);border-radius:var(--r);overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead tr{background:var(--bg3)}
+  th{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:10px 14px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line2);font-weight:500;user-select:none}
+  th.r,td.r{text-align:right}
+  th.sortable{cursor:pointer;transition:color .15s}
+  th.sortable:hover{color:var(--text2)}
+  th.sortable.asc,th.sortable.desc{color:var(--green)}
+  .sort-icon{margin-left:5px;font-size:10px;opacity:.4}
+  th.sortable.asc .sort-icon,th.sortable.desc .sort-icon{opacity:1;color:var(--green)}
+  td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .1s}
+  tbody tr:hover td{background:var(--bg3)}
+  tr.best td{background:var(--green-bg)!important}
+  tr.best:hover td{background:rgba(168,208,96,0.12)!important}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+  .rank{font-family:var(--mono);font-size:11px;color:var(--text3)}
+  .denom{font-family:var(--mono);font-size:14px;font-weight:600}
+  .ratio{font-family:var(--mono);font-size:14px;font-weight:600}
+  .ratio.top{color:var(--green)}
+  .vs{font-family:var(--mono);font-size:12px}
+  .vs.pos{color:var(--green)}
+  .vs.neg{color:var(--red)}
+  .bar-bg{background:var(--bg4);border-radius:2px;height:5px;width:80px;overflow:hidden;display:inline-block;vertical-align:middle}
+  .bar-fill{height:100%;border-radius:2px;background:var(--green)}
+  .badge{font-family:var(--mono);font-size:10px;font-weight:600;padding:2px 8px;border-radius:3px;letter-spacing:.05em;background:rgba(168,208,96,.12);color:var(--green);border:1px solid var(--green-dim)}
+
+  /* Price input */
+  .price-input-wrap{position:relative;display:inline-flex;align-items:center}
+  .price-prefix{font-family:var(--mono);font-size:12px;color:var(--text3);position:absolute;left:8px;pointer-events:none}
+  .price-input{font-family:var(--mono);font-size:13px;background:var(--bg4);border:1px solid var(--line2);color:var(--text);padding:5px 8px 5px 28px;border-radius:var(--r);width:100px;transition:border-color .15s,background .15s;-moz-appearance:textfield}
+  .price-input::-webkit-outer-spin-button,.price-input::-webkit-inner-spin-button{-webkit-appearance:none}
+  .price-input:focus{outline:none;border-color:var(--blue);background:var(--bg3)}
+  .price-input.pending{border-color:var(--amber)}
+  .price-input.committed{border-color:var(--green-dim);color:var(--green)}
+  .price-input:disabled{opacity:.35;cursor:not-allowed;background:transparent;border-color:transparent}
+
+  /* G2A link */
+  .g2a-link{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11px;color:var(--text2);text-decoration:none;border:1px solid var(--line2);border-radius:var(--r);padding:4px 10px;transition:border-color .15s,color .15s;background:var(--bg2)}
+  .g2a-link:hover{border-color:#00b012;color:#00b012}
+  .g2a-link .lg{background:#00b012;color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:2px}
+
+  .footer{margin-top:20px;font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.8}
+  .footer a{color:var(--text2);text-decoration:none}
+  .footer a:hover{color:var(--green)}
+
+  @media(max-width:620px){
+    .cards{grid-template-columns:1fr 1fr}
+    td,th{padding:9px 10px}
+    .bar-bg{width:50px}
+    .icon-btn.ml{margin-left:0}
+    .price-input{width:80px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="header">
+    <div class="eyebrow"><span class="g2a-chip">G2A</span><span>Steam Wallet · India (INR) · Prices in CAD</span></div>
+    <div class="title">INR / CA$<span>_</span>Tracker</div>
+    <div class="subtitle">Live-scraped G2A prices · manual override · ₹500 increments</div>
+  </header>
+
+  <!-- Source banner -->
+  <div class="source-banner loading" id="sourceBanner">
+    <span class="src-dot"></span>
+    <span id="sourceText">Loading prices…</span>
+  </div>
+
+  <!-- Rate strip -->
+  <div class="rate-strip">
+    <div class="chip">CAD/INR: <b id="cInr">—</b></div>
+    <div class="chip">USD/CAD: <b id="uCad">—</b></div>
+    <div class="chip live">Spot: <b id="spotLabel">— ₹</b></div>
+    <button class="icon-btn ml" onclick="refreshRates()"><span class="spin" id="spinIcon">↻</span> Refresh spot rate</button>
+  </div>
+
+  <!-- Mode bar -->
+  <div class="mode-bar">
+    <span class="mode-label">Price mode:</span>
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="btnScraped" onclick="setMode('scraped')">Live / Scraped</button>
+      <button class="toggle-btn" id="btnManual" onclick="setMode('manual')">Manual input</button>
+    </div>
+    <button class="reset-btn" onclick="resetPrices()">↺ Reset</button>
+    <button class="calc-btn" id="calcBtn" onclick="calculate()" disabled>▶ Calculate</button>
+    <span class="dirty-dot" id="dirtyDot"></span>
+    <span class="dirty-label" id="dirtyLabel">unsaved changes</span>
+    <span class="mode-hint" id="modeHint">Showing scraped G2A prices</span>
+  </div>
+
+  <!-- Cards -->
+  <div class="cards">
+    <div class="card"><div class="card-label">Best ₹ / CA$</div><div class="card-val green" id="mBest">—</div></div>
+    <div class="card"><div class="card-label">Best denomination</div><div class="card-val" id="mDenom">—</div></div>
+    <div class="card"><div class="card-label">Spot rate</div><div class="card-val" id="mSpot">—</div></div>
+    <div class="card"><div class="card-label">Best vs spot</div><div class="card-val amber" id="mVs">—</div></div>
+  </div>
+
+  <!-- Table -->
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th id="thRank" class="sortable r" onclick="cycleSort('rank')"># <span class="sort-icon" id="siRank">↕</span></th>
+          <th>Denomination</th>
+          <th class="r">G2A Price (CA$)</th>
+          <th id="thRatio" class="sortable r desc" onclick="cycleSort('ratio')">₹ per CA$1 <span class="sort-icon" id="siRatio">↓</span></th>
+          <th class="r">vs Spot</th>
+          <th>Value bar</th>
+          <th>Buy on G2A</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    Run <code>node scrape-g2a.js --save</code> or <code>python scrape-g2a.py --save</code> to refresh prices ·
+    Spot CAD/INR via <a href="https://api.frankfurter.app" target="_blank">Frankfurter (ECB)</a> ·
+    Always verify on G2A before buying ·
+    Built with <a href="https://claude.ai" target="_blank">Claude</a>
+  </div>
+</div>
+
+<script>
+// ── Fallback prices (Mar 14 2026 scrape) ─────────────────────────────
+const FALLBACK = [
+  { inr:500,  cad:8.50,  url:"https://www.g2a.com/steam-gift-card-500-inr-steam-key-india-i10000000258279" },
+  { inr:1000, cad:17.18, url:"https://www.g2a.com/steam-gift-card-1000-inr-steam-key-india-i10000000258272" },
+  { inr:1500, cad:26.11, url:"https://www.g2a.com/steam-gift-card-1500-inr-steam-key-india-i10000083400080" },
+  { inr:2000, cad:36.05, url:"https://www.g2a.com/steam-gift-card-2000-inr-steam-key-india-i10000083400079" },
+  { inr:2500, cad:41.73, url:"https://www.g2a.com/steam-gift-card-2500-inr-steam-key-india-i10000083400169" },
+  { inr:3000, cad:60.10, url:"https://www.g2a.com/steam-gift-card-3000-inr-steam-key-india-i10000083400075" },
+  { inr:3500, cad:71.31, url:"https://www.g2a.com/steam-gift-card-3500-inr-steam-key-india-i10000083400776" },
+  { inr:4000, cad:64.43, url:"https://www.g2a.com/steam-gift-card-4000-inr-steam-key-india-i10000083400074" },
+  { inr:4500, cad:90.67, url:"https://www.g2a.com/steam-gift-card-4500-inr-steam-key-india-i10000000258261" },
+  { inr:5000, cad:77.16, url:"https://www.g2a.com/steam-gift-card-5000-inr-steam-key-india-i10000083400073" },
+];
+
+let BASE_LISTINGS = [...FALLBACK]; // will be replaced if prices.json loads
+let committed = {};
+let pending   = {};
+let CAD_INR   = 67.50;
+let mode      = 'scraped';
+let sortKey   = 'ratio';
+let sortDir   = 'desc';
+let isDirty   = false;
+let scrapedAt = null;
+
+// ── Load prices.json if available ─────────────────────────────────────
+async function loadPricesJson() {
+  const banner = document.getElementById('sourceBanner');
+  const txt    = document.getElementById('sourceText');
+  try {
+    const res = await fetch('./prices.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('not found');
+    const data = await res.json();
+    if (data.listings && data.listings.length) {
+      // Merge scraped prices with fallback URLs
+      BASE_LISTINGS = FALLBACK.map(f => {
+        const hit = data.listings.find(l => l.inr === f.inr);
+        return hit ? { ...f, cad: hit.cad } : f;
+      });
+      scrapedAt = data.scrapedAt ? new Date(data.scrapedAt) : null;
+      const dateStr = scrapedAt
+        ? scrapedAt.toLocaleString([], { dateStyle:'medium', timeStyle:'short' })
+        : 'unknown time';
+      banner.className = 'source-banner live';
+      txt.textContent  = `prices.json loaded — scraped ${dateStr} · run scraper again to refresh`;
+    } else {
+      throw new Error('empty');
+    }
+  } catch {
+    banner.className = 'source-banner fallback';
+    txt.textContent  = 'prices.json not found — showing built-in prices from Mar 14, 2026 · run scraper to get live data';
+  }
+  committed = Object.fromEntries(BASE_LISTINGS.map(r => [r.inr, r.cad]));
+  pending   = Object.fromEntries(BASE_LISTINGS.map(r => [r.inr, r.cad]));
+  renderTable();
+}
+
+// ── Sort ──────────────────────────────────────────────────────────────
+function cycleSort(key) {
+  if (sortKey === key) sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+  else { sortKey = key; sortDir = key === 'ratio' ? 'desc' : 'asc'; }
+  updateSortHeaders();
+  renderTable();
+}
+function updateSortHeaders() {
+  ['thRank','thRatio'].forEach(id => document.getElementById(id).classList.remove('asc','desc'));
+  document.getElementById(sortKey === 'ratio' ? 'thRatio' : 'thRank').classList.add(sortDir);
+  document.getElementById('siRatio').textContent = sortKey==='ratio' ? (sortDir==='desc'?'↓':'↑') : '↕';
+  document.getElementById('siRank').textContent  = sortKey==='rank'  ? (sortDir==='desc'?'↓':'↑') : '↕';
+}
+
+// ── Mode ──────────────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  const isManual = m === 'manual';
+  document.getElementById('btnScraped').classList.toggle('active', !isManual);
+  document.getElementById('btnManual').classList.toggle('active',   isManual);
+  document.getElementById('calcBtn').disabled = !isManual;
+  const hint = document.getElementById('modeHint');
+  hint.textContent = isManual ? 'Edit prices · press ▶ Calculate to re-rank' : 'Showing scraped G2A prices';
+  hint.className   = 'mode-hint' + (isManual ? ' edit' : '');
+  if (!isManual) setDirty(false);
+  renderTable();
+}
+function setDirty(val) {
+  isDirty = val;
+  document.getElementById('dirtyDot').classList.toggle('show', val);
+  document.getElementById('dirtyLabel').classList.toggle('show', val);
+}
+
+// ── Price input ───────────────────────────────────────────────────────
+function onPriceInput(input) {
+  const inr = parseInt(input.dataset.inr);
+  const val = parseFloat(input.value);
+  if (!isNaN(val) && val > 0) {
+    pending[inr] = val;
+    const base = BASE_LISTINGS.find(s => s.inr === inr).cad;
+    input.className = 'price-input' + (Math.abs(val - base) > 0.001 ? ' pending' : '');
+  }
+  setDirty(BASE_LISTINGS.some(r => Math.abs((pending[r.inr] || r.cad) - committed[r.inr]) > 0.001));
+}
+
+// ── Calculate ─────────────────────────────────────────────────────────
+function calculate() {
+  document.querySelectorAll('.price-input').forEach(inp => {
+    const inr = parseInt(inp.dataset.inr);
+    const val = parseFloat(inp.value);
+    if (!isNaN(val) && val > 0) pending[inr] = val;
+  });
+  committed = { ...pending };
+  setDirty(false);
+  renderTable();
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────
+function resetPrices() {
+  committed = Object.fromEntries(BASE_LISTINGS.map(r => [r.inr, r.cad]));
+  pending   = Object.fromEntries(BASE_LISTINGS.map(r => [r.inr, r.cad]));
+  setDirty(false);
+  renderTable();
+}
+
+// ── Render ────────────────────────────────────────────────────────────
+function renderTable() {
+  const prices = mode === 'scraped'
+    ? Object.fromEntries(BASE_LISTINGS.map(r => [r.inr, r.cad]))
+    : committed;
+
+  const rows = BASE_LISTINGS.map(r => ({ ...r, cad: prices[r.inr] || r.cad })).filter(r => r.cad > 0);
+
+  if (sortKey === 'ratio') rows.sort((a,b) => sortDir==='desc' ? (b.inr/b.cad)-(a.inr/a.cad) : (a.inr/a.cad)-(b.inr/b.cad));
+  else rows.sort((a,b) => sortDir==='desc' ? b.inr-a.inr : a.inr-b.inr);
+
+  const byRatio = [...rows].sort((a,b) => (b.inr/b.cad)-(a.inr/a.cad));
+  const best  = byRatio[0].inr / byRatio[0].cad;
+  const worst = byRatio[byRatio.length-1].inr / byRatio[byRatio.length-1].cad;
+
+  document.getElementById('mBest').textContent  = best.toFixed(2);
+  document.getElementById('mDenom').textContent = '₹' + byRatio[0].inr.toLocaleString('en-IN');
+  document.getElementById('mSpot').textContent  = CAD_INR.toFixed(2) + ' ₹';
+  document.getElementById('spotLabel').textContent = CAD_INR.toFixed(2) + ' ₹';
+  const vs = ((best/CAD_INR)-1)*100;
+  document.getElementById('mVs').textContent = (vs>=0?'+':'') + vs.toFixed(1) + '%';
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  rows.forEach((r, i) => {
+    const ratio  = r.inr / r.cad;
+    const vsSpot = ((ratio/CAD_INR)-1)*100;
+    const pct    = worst===best ? 100 : Math.round(((ratio-worst)/(best-worst))*100);
+    const isBest = Math.abs(ratio-best) < 0.001;
+    const inputVal  = mode==='manual' ? (pending[r.inr]||r.cad) : r.cad;
+    const baseVal   = BASE_LISTINGS.find(s=>s.inr===r.inr).cad;
+    let inputClass  = 'price-input';
+    if (mode==='manual') {
+      if (Math.abs(inputVal-baseVal)>0.001 && Math.abs(inputVal-committed[r.inr])>0.001) inputClass+=' pending';
+      else if (Math.abs(committed[r.inr]-baseVal)>0.001) inputClass+=' committed';
+    }
+    const tr = document.createElement('tr');
+    if (isBest) tr.className = 'best';
+    tr.style.animation = `fadeUp 0.22s ${i*28}ms both`;
+    tr.innerHTML = `
+      <td class="rank r">${i+1}</td>
+      <td class="denom">₹${r.inr.toLocaleString('en-IN')}</td>
+      <td class="r"><div class="price-input-wrap"><span class="price-prefix">CA$</span><input class="${inputClass}" type="number" step="0.01" min="0.01" value="${inputVal.toFixed(2)}" data-inr="${r.inr}" ${mode==='scraped'?'disabled':''} oninput="onPriceInput(this)"/></div></td>
+      <td class="ratio r ${isBest?'top':''}">${ratio.toFixed(2)}</td>
+      <td class="vs r ${vsSpot>=0?'pos':'neg'}">${vsSpot>=0?'+':''}${vsSpot.toFixed(1)}%</td>
+      <td><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></td>
+      <td><a class="g2a-link" href="${r.url}" target="_blank" rel="noopener"><span class="lg">G2A</span> Buy ↗</a></td>
+      <td>${isBest?'<span class="badge">BEST VALUE</span>':''}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Rates ─────────────────────────────────────────────────────────────
+async function refreshRates() {
+  const icon = document.getElementById('spinIcon');
+  icon.classList.add('go');
+  try {
+    const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=CAD,INR');
+    if (!res.ok) throw new Error();
+    const d = await res.json();
+    CAD_INR = d.rates.INR / d.rates.CAD;
+    document.getElementById('cInr').textContent = CAD_INR.toFixed(2);
+    document.getElementById('uCad').textContent = d.rates.CAD.toFixed(4);
+  } catch {
+    document.getElementById('cInr').textContent = CAD_INR.toFixed(2);
+  }
+  icon.classList.remove('go');
+  renderTable();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+loadPricesJson().then(() => refreshRates());
+</script>
+</body>
+</html>
